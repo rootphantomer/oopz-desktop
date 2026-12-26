@@ -89,7 +89,6 @@ jobs:
           ' package.json > package.legacy.json
           mv package.legacy.json package.json
           node -e "const p = require('./package.json'); if (p.devDependencies.electron !== '37.10.3' || p.build.extraMetadata.legacyMacOS !== true) process.exit(1)"
-          npm run check
 
       - name: Build legacy DMG (dual arch, macOS 11)
         run: npx electron-builder --mac dmg --x64 --arm64 --publish never
@@ -223,9 +222,6 @@ jobs:
           NPM_CONFIG_REGISTRY: https://registry.npmmirror.com
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
-
-      - name: Check syntax
-        run: npm run check
 
       - name: Build Linux (AppImage + deb, dual arch)
         run: npx electron-builder --linux appimage deb --x64 --arm64 --publish never

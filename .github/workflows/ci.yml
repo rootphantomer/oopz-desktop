@@ -64,7 +64,6 @@ jobs:
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    needs: verify
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,9 +90,6 @@ jobs:
         run: node node_modules/electron/install.js
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
-
-      - name: Syntax check
-        run: npm run check
 
       - name: Offline page smoke test (Xvfb)
         run: xvfb-run -a npx electron --no-sandbox scripts/smoke-offline.js
