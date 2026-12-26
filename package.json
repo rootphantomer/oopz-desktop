@@ -1,8 +1,9 @@
 {
   "name": "oopz",
   "productName": "Oopz",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "Oopz desktop app powered by Electron",
+  "desktopName": "cn.oopz.app",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -11,24 +12,26 @@
     "test:fuses": "node scripts/check-fuses.js",
     "test:boot": "node scripts/check-boot.js",
     "build": "electron-builder --mac dir",
+    "build:linux": "electron-builder --linux appimage deb --x64 --arm64 --publish never",
     "build:dmg": "electron-builder --mac dmg --x64 --arm64",
     "clean": "node -e \"require('fs').rmSync('node_modules',{recursive:true,force:true});require('fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "keywords": [
     "electron",
     "macos",
+    "linux",
     "oopz",
     "voice-chat"
   ],
-  "author": "oopz",
+  "author": "rootphantomer <rootphantomy@hotmail.com>",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rootphantomer/Oopz_dmg.git"
+    "url": "https://github.com/rootphantomer/oopz-desktop.git"
   },
-  "homepage": "https://github.com/rootphantomer/Oopz_dmg#readme",
+  "homepage": "https://github.com/rootphantomer/oopz-desktop#readme",
   "bugs": {
-    "url": "https://github.com/rootphantomer/Oopz_dmg/issues"
+    "url": "https://github.com/rootphantomer/oopz-desktop/issues"
   },
   "dependencies": {
     "electron-updater": "^6.8.9"
@@ -59,6 +62,31 @@
       "!assets/icon.iconset",
       "package.json"
     ],
+    "linux": {
+      "target": [
+        {
+          "target": "appimage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${version}-linux-${arch}.${ext}",
+      "syncDesktopName": true,
+      "category": "Network;InstantMessaging",
+      "synopsis": "Oopz desktop app powered by Electron",
+      "description": "把 https://web.oopz.cn 装进一个 Linux 原生窗口。语音、屏幕共享、组队广场与登录态留在同一个应用里。",
+      "icon": "assets/icon.png",
+      "executableName": "oopz"
+    },
     "electronFuses": {
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
@@ -69,7 +97,7 @@
     "publish": {
       "provider": "github",
       "owner": "rootphantomer",
-      "repo": "Oopz_dmg"
+      "repo": "oopz-desktop"
     },
     "mac": {
       "category": "public.app-category.productivity",

@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目性质
 
-这是一个 Electron 桌面端应用（仅 macOS，arm64 + x64），将 `https://web.oopz.cn` 封装为原生窗口。代码体量很小——主进程逻辑全部在 `main.js`（~485 行），渲染进程不写业务代码，全部交给 `web.oopz.cn` 处理。
+这是一个 Electron 桌面端应用（macOS arm64 + x64，Linux x64 + arm64），将 `https://web.oopz.cn` 封装为原生窗口。代码体量很小——主进程逻辑全部在 `main.js`（~550 行），渲染进程不写业务代码，全部交给 `web.oopz.cn` 处理。
 
-**技术栈**：Electron 44 + electron-builder 26 + electron-updater 6。
+**技术栈**：Electron 45 + electron-builder 26 + electron-updater 6。
 
 ## 常用命令
 
@@ -15,6 +15,7 @@ npm install          # 安装依赖
 npm start            # 开发运行（electron .）
 npm run build        # 仅生成 .app 目录（electron-builder --mac dir，最快自测用）
 npm run build:dmg    # 输出 DMG（实际发布用；CI 跑等价命令）
+npm run build:linux  # 输出 AppImage + deb（x64 + arm64，Linux 发布用）
 npm run check        # 语法校验（main.js / preload.js + offline.html 内联脚本）+ 权限矩阵断言
 npm run test:smoke   # 离线页冒烟测试（Electron 内跑，验证重试目标与外部参数无关）
 npm run test:fuses   # 校验打包产物的 Electron Fuses 是否按配置生效
@@ -30,14 +31,14 @@ git tag v1.x.y && git push origin v1.x.y
 
 CI 分两条流水线：
 
-- `.github/workflows/ci.yml` —— `push`（任意分支）/ `pull_request` 触发，在 `macos-latest` 上跑 `check → test:smoke → build → test:fuses → test:boot`，只验证不发版
-- `.github/workflows/release.yml` —— tag 触发，跑 `electron-builder --mac dmg --x64 --arm64 --publish never`，再把两个 DMG + `latest-mac.yml` + blockmap 一起通过 `softprops/action-gh-release` 发到 GitHub Release。`electron-updater` 端读取 `latest-mac.yml` 做增量更新。
+- `.github/workflows/ci.yml` —— `push`（任意分支）/ `pull_request` 触发：`verify` 在 `macos-latest` 上验证，`linux` 在 `ubuntu-24.04` 上构建 AppImage + deb（x64 + arm64）并验证，只验证不发版
+- `.github/workflows/release.yml` —— tag 触发，分两个 job：`release`（`macos-latest`）构建现版与 legacy DMG、生成 notes 并创建 GitHub Release；`release-linux`（`ubuntu-24.04`，`needs: release`）构建 Linux AppImage + deb（x64 + arm64）并追加到同一个 Release。`electron-updater` 端读取 `latest-mac.yml` 做增量更新；Linux 首版禁用自动更新。
 
 > 本地跑 `npm ci` 时，部分 npm 版本会拦截依赖的 install 脚本，导致 `node_modules/electron/dist` 缺失；补一句 `node node_modules/electron/install.js` 即可（CI 里也有这一步兜底）。
 
 所有 `actions/*` 均已 pin 到 commit SHA（注释里标版本号），改动时需同步更新注释。
 
-**注意**：`package.json` 的 `build` 字段里 `publish.provider` 是 `github`，仓库是 `rootphantomer/Oopz_dmg`（不是本仓库 `oopz`）。改发布目标时改这里。
+**注意**：`package.json` 的 `build` 字段里 `publish.provider` 是 `github`，仓库是 `rootphantomer/oopz-desktop`（不是 `package.json` 的 `name: oopz`）。改发布目标时改这里。
 
 ## 架构要点
 
@@ -59,7 +60,7 @@ CI 分两条流水线：
 - `scripts/check-fuses.js` / `scripts/check-boot.js` — 打包产物校验（fuses 状态 / 能否启动）
 - `build/entitlements.mac.plist` — hardened runtime 所需的 entitlement（JIT / 出站网络 / 用户选择文件）
 - `.github/workflows/ci.yml` — push/PR 验证（check + smoke + build + fuses + boot）
-- `.github/workflows/release.yml` — tag 触发 → 构建 DMG → 发 Release
+- `.github/workflows/release.yml` — tag 触发 → macOS 构建并创建 Release → Linux 追加上传
 - `scripts/gen_icons.py` — 从 icon.png 生成 .iconset
 
 ### 窗口状态持久化
@@ -92,10 +93,10 @@ CI 分两条流水线：
 
 ⚠️ 白名单域名**不能**改成 `safeOpenExternal`——踢到 Safari 会丢失登录态，且 WebRTC 麦克风权限在浏览器里需重新授权。代价是当前页面被替换且无法后退，这是单窗口设计的固有取舍。
 
-注意 `nativeWindowOpen` 已在 **Electron 18 被移除**（项目用 44），`webPreferences` 里不要写这个选项，它是死代码。
+注意 `nativeWindowOpen` 已在 **Electron 18 被移除**（项目用 Electron 45），`webPreferences` 里不要写这个选项，它是死代码。
 
 ### 自动更新
-`electron-updater` 在非 `NODE_ENV=development` 时启动后延迟 10s 检查，`autoDownload=true`，下载完成后弹静默通知，点击触发 `quitAndInstall`。错误事件只 `console.error`，不弹给用户。
+`electron-updater` 在非 `NODE_ENV=development` 时启动后延迟 10s 检查，`autoDownload=true`，下载完成后弹静默通知，点击触发 `quitAndInstall`。错误事件只 `console.error`，不弹给用户。Linux 首版在 `setupAutoUpdater()` 入口直接 return（只手动下载新版）；`IS_LEGACY_MACOS_BUILD` 同理。
 
 ### 崩溃恢复
 `render-process-gone` 时 `webContents.reload()`，**崩溃次数按 60 秒滑动窗口统计**（`CRASH_WINDOW_MS` + `rendererCrashTimestamps` 数组），超过 `MAX_RENDERER_RETRIES`（3 次）就停止重试并显示离线页。
@@ -119,7 +120,7 @@ CI 分两条流水线：
 监听 `page-title-updated`，用正则 `/[(（[【]\s*(\d+\+?)\s*[)）\]】]/` 提取未读数，兼容半角 `(3) [12+]` 与全角 `（3） 【12+】`，写到 `app.dock.setBadge`。
 
 ### 托盘图标
-只需 `nativeImage.createFromPath('assets/trayTemplate.png')` + `setTemplateImage(true)`。
+macOS 用 `nativeImage.createFromPath('assets/trayTemplate.png')` + `setTemplateImage(true)`；Linux 用缩小到 16×16 的彩色 `assets/icon.png`（StatusNotifierItem 不支持模板图语义，`setTemplateImage(true)` 只在 macOS 调用）。
 
 - Electron 的 `createFromPath` **会自动加载同目录的 `@2x` 文件**，不需要手动 `addRepresentation`
 - 但「自动模板图」依赖文件名以 `Template` 结尾，打包后资源名可能被哈希化，所以仍要显式 `setTemplateImage(true)`

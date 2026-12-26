@@ -27,7 +27,9 @@ function main () {
 
   // 独立的 userData 目录：避免和用户正在运行的 Oopz 抢单实例锁（抢不到会直接退出）
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oopz-boot-'))
-  const child = spawn(binary, [`--user-data-dir=${userDataDir}`], {
+  // CI 里可传 OOPZ_BOOT_ARGS（例如 Linux runner 需要的 --no-sandbox）
+  const extraArgs = (process.env.OOPZ_BOOT_ARGS || '').split(/\s+/).filter(Boolean)
+  const child = spawn(binary, [`--user-data-dir=${userDataDir}`, ...extraArgs], {
     stdio: ['ignore', 'ignore', 'pipe'],
   })
 
@@ -63,7 +65,7 @@ function main () {
     clearTimeout(timer)
 
     // CI/无 GUI 会话的环境里 Electron 起不来，这属于环境问题而不是产物问题
-    if (/WindowServer|Failed to connect|NSApplication|no.*GUI|Unable to init/i.test(stderr)) {
+    if (/WindowServer|Failed to connect|NSApplication|no.*GUI|Unable to init|Missing X server|The platform failed to initialize/i.test(stderr)) {
       console.warn('[boot] SKIP: 当前环境没有可用的 GUI 会话，跳过启动检查')
       console.warn('[boot] stderr:\n' + stderr.slice(-2000))
       cleanup(userDataDir)

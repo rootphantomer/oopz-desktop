@@ -201,10 +201,9 @@ if (!gotLock) {
 function setupApplicationMenu () {
   if (process.env.NODE_ENV === 'development') return
 
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
-    {
-      label: 'Oopz',
-      submenu: [
+  const isMac = process.platform === 'darwin'
+  const appSubmenu = isMac
+    ? [
         { role: 'about', label: '关于 Oopz' },
         { type: 'separator' },
         { role: 'hide', label: '隐藏 Oopz' },
@@ -213,6 +212,16 @@ function setupApplicationMenu () {
         { type: 'separator' },
         { role: 'quit', label: '退出 Oopz' }
       ]
+    : [
+        { role: 'about', label: '关于 Oopz' },
+        { type: 'separator' },
+        { role: 'quit', label: '退出 Oopz' }
+      ]
+
+  const template = [
+    {
+      label: 'Oopz',
+      submenu: appSubmenu
     },
     {
       label: '编辑',
@@ -225,8 +234,11 @@ function setupApplicationMenu () {
         { role: 'paste', label: '粘贴' },
         { role: 'selectAll', label: '全选' }
       ]
-    },
-    {
+    }
+  ]
+
+  if (isMac) {
+    template.push({
       label: '窗口',
       submenu: [
         { role: 'minimize', label: '最小化' },
@@ -234,8 +246,10 @@ function setupApplicationMenu () {
         { type: 'separator' },
         { role: 'close', label: '关闭窗口' }
       ]
-    }
-  ]))
+    })
+  }
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
 
 // ── 创建主窗口 ─────────────────────────────────────────────────────────
@@ -376,11 +390,20 @@ function createTray () {
   // （trayTemplate.png ↔ trayTemplate@2x.png），无需手动 addRepresentation。
   // 但「自动模板图」依赖文件名以 Template 结尾——打包后资源名可能被哈希化，
   // 所以仍要显式 setTemplateImage(true)，否则深色模式下图标不可见。
+  const isMac = process.platform === 'darwin'
+
   let icon
   try {
-    icon = nativeImage.createFromPath(TRAY_ICON_PATH)
+    if (isMac) {
+      icon = nativeImage.createFromPath(TRAY_ICON_PATH)
+    } else {
+      // Linux 的托盘（StatusNotifierItem）不支持 macOS 的模板图语义：
+      // 用彩色 App 图标并缩到常见托盘尺寸，避免深色面板上看不见。
+      icon = nativeImage.createFromPath(APP_ICON_PATH).resize({ width: 16, height: 16 })
+    }
     if (icon.isEmpty()) throw new Error('tray icon empty')
-    icon.setTemplateImage(true)
+    // 仅 macOS 用「自动模板图」：在深色菜单栏下保持可见。
+    if (isMac) icon.setTemplateImage(true)
   } catch {
     icon = nativeImage.createEmpty()
   }
@@ -417,7 +440,8 @@ function createTray () {
 
 // ── 自动更新 ──────────────────────────────────────────────────────────
 function setupAutoUpdater () {
-  if (process.env.NODE_ENV === 'development' || IS_LEGACY_MACOS_BUILD) return
+  // Linux 首版禁用自动更新，请到 Releases 手动下载新版。
+  if (process.env.NODE_ENV === 'development' || IS_LEGACY_MACOS_BUILD || process.platform === 'linux') return
 
   autoUpdater.autoDownload = true
   autoUpdater.autoInstallOnAppQuit = true

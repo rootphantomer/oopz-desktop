@@ -1,11 +1,12 @@
 <div align="center">
   <p><strong>Oopz Desktop</strong></p>
-  <p>把 <a href="https://web.oopz.cn">web.oopz.cn</a> 装进一个 macOS 原生窗口。语音、屏幕共享、组队广场与登录态留在同一个应用里。</p>
+  <p>把 <a href="https://web.oopz.cn">web.oopz.cn</a> 装进一个 macOS / Linux 原生窗口。语音、屏幕共享、组队广场与登录态留在同一个应用里。</p>
   <p>
-    <a href="https://github.com/rootphantomer/Oopz_dmg/releases"><img src="https://img.shields.io/github/v/release/rootphantomer/Oopz_dmg?style=flat-square" alt="Latest release" /></a>
-    <a href="https://github.com/rootphantomer/Oopz_dmg/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/rootphantomer/Oopz_dmg/ci.yml?branch=main&style=flat-square" alt="CI status" /></a>
+    <a href="https://github.com/rootphantomer/oopz-desktop/releases"><img src="https://img.shields.io/github/v/release/rootphantomer/oopz-desktop?style=flat-square" alt="Latest release" /></a>
+    <a href="https://github.com/rootphantomer/oopz-desktop/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/rootphantomer/oopz-desktop/ci.yml?branch=main&style=flat-square" alt="CI status" /></a>
     <img src="https://img.shields.io/badge/macOS-13%2B-blue?style=flat-square" alt="macOS 13 or newer" />
     <img src="https://img.shields.io/badge/macOS-11%2B%20legacy-orange?style=flat-square" alt="macOS 11+ legacy build" />
+    <img src="https://img.shields.io/badge/Linux-x64%20%7C%20arm64-blue?style=flat-square" alt="Linux x64 and arm64" />
     <img src="https://img.shields.io/badge/Electron-45-0a9b8f?style=flat-square" alt="Electron 45" />
     <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT license" />
   </p>
@@ -36,7 +37,7 @@ Oopz Desktop 是一个 Electron 壳，只负责窗口、权限、托盘、更新
   </tr>
 </table>
 
-**单窗口。** `setWindowOpenHandler` 一律拒绝新窗口；白名单域名通过 `loadURL()` 留在当前窗口，其他链接才交给系统浏览器。**屏幕共享按系统能力回退：** macOS 15+ 使用系统选择器，13/14 回退为共享第一块屏幕。**诚实说明限制：** 应用未签名，自动更新、TCC 授权、entitlements 的实际状态都在下文写明，不做「已签名」的假象。
+**单窗口。** `setWindowOpenHandler` 一律拒绝新窗口；白名单域名通过 `loadURL()` 留在当前窗口，其他链接才交给系统浏览器。**屏幕共享按系统能力回退：** macOS 15+ 使用系统选择器，macOS 13/14 与 Linux 当前回退为共享第一块屏幕（Linux Wayland 还需要 `xdg-desktop-portal` + PipeWire）。**诚实说明限制：** 应用未签名，自动更新、TCC 授权、entitlements 的实际状态都在下文写明，不做「已签名」的假象。
 
 ## 安装
 
@@ -46,10 +47,27 @@ Oopz Desktop 是一个 Electron 壳，只负责窗口、权限、托盘、更新
 | macOS 13+（Intel） | `Oopz-*-x64.dmg` | Intel Mac，现版 Electron 45 |
 | macOS 11 / 12（Apple Silicon） | `Oopz-*-arm64-macos11.dmg` | Electron 37 legacy 包 |
 | macOS 11 / 12（Intel） | `Oopz-*-x64-macos11.dmg` | Electron 37 legacy 包 |
+| Linux x64 | `Oopz-*-linux-x86_64.AppImage` | 免安装 AppImage，适用 x64 桌面 Linux |
+| Linux arm64 | `Oopz-*-linux-arm64.AppImage` | 免安装 AppImage，适用 arm64 桌面 Linux |
+| Linux x64（Debian 系） | `Oopz-*-linux-amd64.deb` | Debian / Ubuntu 的 `.deb` 安装包 |
+| Linux arm64（Debian 系） | `Oopz-*-linux-arm64.deb` | Debian / Ubuntu 的 `.deb` 安装包 |
 
-从 [Releases](https://github.com/rootphantomer/Oopz_dmg/releases) 下载对应架构和系统版本的 DMG，双击打开后把 Oopz 拖进「应用程序」。现版最低系统版本来自 Electron 45 的 `LSMinimumSystemVersion = 13.0`；legacy 包由 Electron 37.10.3 构建，`LSMinimumSystemVersion = 11.0`。macOS 10.15 及更早系统仍请使用 [v1.2.2](https://github.com/rootphantomer/Oopz_dmg/releases/tag/v1.2.2)。
+从 [Releases](https://github.com/rootphantomer/oopz-desktop/releases) 下载对应架构和系统版本的 DMG，双击打开后把 Oopz 拖进「应用程序」。现版最低系统版本来自 Electron 45 的 `LSMinimumSystemVersion = 13.0`；legacy 包由 Electron 37.10.3 构建，`LSMinimumSystemVersion = 11.0`。macOS 10.15 及更早系统仍请使用 [v1.2.2](https://github.com/rootphantomer/oopz-desktop/releases/tag/v1.2.2)。
 
-两套包共用 `cn.oopz.app` 作为 appId，同时安装会互相覆盖，请按系统版本二选一。
+Linux 使用方式：
+
+```sh
+# AppImage（免安装）
+chmod +x Oopz-*-linux-x86_64.AppImage   # arm64 架构请换成对应文件名
+./Oopz-*-linux-x86_64.AppImage
+
+# Ubuntu / Debian 的 .deb
+sudo apt install ./Oopz-*-linux-amd64.deb
+```
+
+Ubuntu 24.04 的 AppImage 需要 FUSE 2 运行时（`sudo apt install libfuse2t64`）；装不了时也可以 `./Oopz-*-linux-x86_64.AppImage --appimage-extract-and-run`。Linux 包在 Ubuntu 24.04 CI 上构建与验证；Wayland 屏幕共享需要系统的 `xdg-desktop-portal` + PipeWire。
+
+macOS 现版与 legacy 包共用 `cn.oopz.app` 作为 appId，同时安装会互相覆盖，请按系统版本二选一；Linux 安装包沿用同一 appId。
 
 > **macOS 安全提示**
 > 本应用**未签名**，也没有 Apple 公证。打包配置里的 `hardenedRuntime` 与 `entitlements` 因缺少 Developer ID 证书被 electron-builder 跳过，实际并未生效；隐私授权（TCC）按 cdhash 记录，换构建后可能重新弹窗。
@@ -59,39 +77,41 @@ Oopz Desktop 是一个 Electron 壳，只负责窗口、权限、托盘、更新
 
 ### 关于自动更新
 
-`electron-updater` 在 macOS 上依赖 Squirrel.Mac，而 Squirrel 要求更新包满足当前应用的签名要求。ad-hoc / 未签名构建的 cdhash 每次都会变，因此「下载完成 → 重启安装」可能停在最后一步，且错误只写入日志。若重启后版本号没变，请直接到 [Releases](https://github.com/rootphantomer/Oopz_dmg/releases) 手动下载覆盖安装。
+`electron-updater` 在 macOS 上依赖 Squirrel.Mac，而 Squirrel 要求更新包满足当前应用的签名要求。ad-hoc / 未签名构建的 cdhash 每次都会变，因此「下载完成 → 重启安装」可能停在最后一步，且错误只写入日志。若重启后版本号没变，请直接到 [Releases](https://github.com/rootphantomer/oopz-desktop/releases) 手动下载覆盖安装。
 
 macOS 11 / 12 的 legacy 包**明确禁用自动更新**：它与现版共用同一个 release，但最低系统不同，自动拉取 `latest-mac.yml` 会下到 macOS 13 现版。升级 legacy 包需手动下载新的 `-macos11.dmg`。
 
+Linux 首版同样**不启用自动更新**（electron-updater 的 AppImage 替换与 deb 提权安装都尚未验证）：请到 Releases 手动下载新版覆盖安装。
+
 ## 快速开始
 
-1. 下载与机型匹配的 DMG，安装到「应用程序」。
-2. 首次打开按上面的安全提示放行 Gatekeeper。
-3. 登录 Oopz；麦克风、摄像头、屏幕共享由网页按需申请，首次使用会弹 macOS 系统授权框。
-4. 关闭窗口只是隐藏到托盘；需要真正退出时使用应用菜单「退出」。
+1. macOS 下载与机型匹配的 DMG，安装到「应用程序」；Linux 用 AppImage 或 `.deb`（命令见上）。
+2. macOS 首次打开按上面的安全提示放行 Gatekeeper；Linux 的 AppImage 记得先 `chmod +x`。
+3. 登录 Oopz；麦克风、摄像头、屏幕共享由网页按需申请，macOS 上首次使用会弹系统授权框。
+4. 关闭窗口只是隐藏到托盘；需要真正退出时使用应用菜单或托盘菜单的「退出」。
 5. 断开网络时会看到本地离线页；点「重试」回到 `https://web.oopz.cn/`。
 
 ## 功能
 
 ### 语音、视频与屏幕共享
 
-权限判定集中在 `lib/security.js`，是纯函数并由 `scripts/check-permissions.js` 断言。来源必须精确匹配 Oopz 域名；放行项为 `media`、`display-capture`、`speaker-selection`、`notifications`、`clipboard-sanitized-write`、`fullscreen`，其余一律拒绝。`setPermissionRequestHandler` 与 `setPermissionCheckHandler` 同时挂载，避免出现「检查通过、请求被拒」。Electron 层放行不等于拿到硬件，麦克风 / 摄像头 / 录屏仍由 macOS TCC 把关。
+权限判定集中在 `lib/security.js`，是纯函数并由 `scripts/check-permissions.js` 断言。来源必须精确匹配 Oopz 域名；放行项为 `media`、`display-capture`、`speaker-selection`、`notifications`、`clipboard-sanitized-write`、`fullscreen`，其余一律拒绝。`setPermissionRequestHandler` 与 `setPermissionCheckHandler` 同时挂载，避免出现「检查通过、请求被拒」。Electron 层放行不等于拿到硬件，麦克风 / 摄像头 / 录屏仍由 macOS TCC 把关。Linux 上没有 TCC，硬件授权由桌面环境的门户（PipeWire / portal）处理。
 
 ### 窗口与托盘
 
-窗口位置写入 `~/Library/Application Support/Oopz/window-state.json`（路径在 `app.whenReady()` 后才求值）；尺寸需 ≥ 400×300，坐标必须用 `screen.getAllDisplays()` 校验仍落在某块显示器内。托盘使用 `assets/trayTemplate.png` + `setTemplateImage(true)`，随深浅模式自动反色。标题里的 `(3)`、`[12+]`、`（3）`、`【12+】` 会转成 Dock 未读角标。
+窗口位置写入 `app.getPath('userData')/window-state.json`（macOS 为 `~/Library/Application Support/Oopz/window-state.json`，Linux 通常为 `~/.config/Oopz/window-state.json`；路径在 `app.whenReady()` 后才求值）；尺寸需 ≥ 400×300，坐标必须用 `screen.getAllDisplays()` 校验仍落在某块显示器内。macOS 托盘使用 `assets/trayTemplate.png` + `setTemplateImage(true)`，随深浅模式自动反色；Linux 托盘使用缩小的彩色 `assets/icon.png`（StatusNotifierItem 不支持模板图语义，GNOME 需安装 AppIndicator 扩展才显示托盘）。标题里的 `(3)`、`[12+]`、`（3）`、`【12+】` 在 macOS 会转成 Dock 未读角标。
 
 ### 下载、通知与离线
 
-下载走 `will-download`，弹出系统保存对话框，不静默丢弃。更新检查在非 development 模式延迟 10 秒启动，下载完成后发系统通知，点击通知触发安装。离线页由 `loadFile()` 加载真实的 `offline.html`，重试目标是页面内常量，不接收外部参数；`file://` 加载失败时回退到 `loadURL()`，并由 `offlinePageBroken` 标志避免死循环。
+下载走 `will-download`，弹出系统保存对话框，不静默丢弃。更新检查在非 development 模式延迟 10 秒启动（Linux 首版不检查更新），下载完成后发系统通知，点击通知触发安装。离线页由 `loadFile()` 加载真实的 `offline.html`，重试目标是页面内常量，不接收外部参数；`file://` 加载失败时回退到 `loadURL()`，并由 `offlinePageBroken` 标志避免死循环。
 
 ## 从源码构建
 
-要求：macOS 13+、Node 22（CI 使用 22）、npm。
+要求：macOS 13+（打包 DMG）或 Ubuntu 24.04（CI 验证的 Linux 环境）、Node 22（CI 使用 22）、npm。
 
 ```sh
-git clone https://github.com/rootphantomer/Oopz_dmg
-cd Oopz_dmg
+git clone https://github.com/rootphantomer/oopz-desktop
+cd oopz-desktop
 npm ci
 npm install-scripts approve electron   # 若 npm 拦截了安装脚本
 node node_modules/electron/install.js  # 上面未执行时补下载 Electron 二进制
@@ -105,10 +125,13 @@ npm run check          # main.js / preload.js 语法 + offline.html 内联脚本
 npm run test:smoke     # Electron 内跑离线页冒烟测试
 npm run build          # electron-builder --mac dir，最快自测
 npm run build:dmg      # 输出 x64 + arm64 DMG（实际发布用）
+npm run build:linux    # 输出 AppImage + deb（x64 + arm64，Linux 发布用）
 npm run test:fuses     # 校验打包产物的 Electron Fuses
 npm run test:boot      # 启动打包产物 8 秒，确认不崩
 npm run clean          # 清理 node_modules 与 dist
 ```
+
+> Linux 无头环境下 `test:smoke` / `test:boot` 需要 X 显示，用 `xvfb-run -a npm run test:smoke`；CI 的 Linux job 里 `test:boot` 通过 `OOPZ_BOOT_ARGS='--no-sandbox --disable-gpu'` 调参（runner 的 chrome-sandbox 没有 root setuid，只影响 CI 测试）。`OOPZ_ARCH=arm64 npm run test:fuses` 可校验 arm64 产物。
 
 > `npm run build` 只做验证，不作为常规检查的一部分；所有需求完成并明确确认后再执行。
 
@@ -119,7 +142,7 @@ git tag v1.x.y
 git push origin v1.x.y
 ```
 
-tag push 触发 `.github/workflows/release.yml`：先构建现版 Electron 45 双架构 DMG，再临时切到 Electron 37.10.3 构建 macOS 11 legacy 双架构 DMG（产物带 `-macos11` 后缀，自动更新关闭），两套 DMG、`.blockmap` 与各自的更新描述文件一起发到同一个 GitHub Release。`ci.yml` 在任意分支 push / PR 上跑 `check → test:smoke → build → test:fuses → test:boot`，只验证不发版。所有 `actions/*` 都 pin 到 commit SHA，改动时须同步注释。
+tag push 触发 `.github/workflows/release.yml`，分为两个 job：`release` 在 `macos-latest` 上先构建现版 Electron 45 双架构 DMG，再临时切到 Electron 37.10.3 构建 macOS 11 legacy 双架构 DMG（产物带 `-macos11` 后缀，自动更新关闭）并创建 Release；`release-linux` 等它完成后，在 `ubuntu-24.04` 上构建 Linux AppImage + deb（x64/arm64）并追加到同一个 Release。`ci.yml` 在任意分支 push / PR 上分别跑 macOS 与 Ubuntu 24.04 的 `check → test:smoke → build → test:fuses → test:boot`，只验证不发版。所有 `actions/*` 都 pin 到 commit SHA，改动时须同步注释。
 
 ## 安全
 
@@ -142,15 +165,15 @@ tag push 触发 `.github/workflows/release.yml`：先构建现版 Electron 45 �
 | `scripts/` | 图标生成、语法 / 权限断言、离线页冒烟、fuses 与启动校验 |
 | `.github/workflows/` | push / PR 验证与 tag 发布 |
 | `assets/icon-source.png` | App 图标源文件，取自 oopz.cn 站点 favicon |
-| `assets/icon.png`, `assets/icon.icns`, `assets/icon.iconset/` | 由源文件生成的 macOS 图标 |
-| `assets/trayTemplate*.png` | 菜单栏模板图标，保持 O 环 |
+| `assets/icon.png`, `assets/icon.icns`, `assets/icon.iconset/` | 由源文件生成的应用图标（`icon.png` 也用作 Linux 图标和 Linux 托盘图标） |
+| `assets/trayTemplate*.png` | macOS 菜单栏模板图标，保持 O 环 |
 | `assets/readme-hero.jpg` | 本页界面截图 |
 
-窗口状态文件位于 `~/Library/Application Support/Oopz/window-state.json`，删除后可恢复默认窗口大小与位置。
+窗口状态文件位于 `app.getPath('userData')/window-state.json`（macOS 是 `~/Library/Application Support/Oopz/`，Linux 通常是 `~/.config/Oopz/`），删除后可恢复默认窗口大小与位置。
 
 ## 自定义图标
 
-App 图标与 [oopz.cn](https://oopz.cn/) 站点 favicon 同款，源文件 `assets/icon-source.png` 为 `https://staticcdn.oopz.cn/images/logo2.png`（108×108）。托盘图标保持原有 O 环，不随 App 图标更换——小尺寸下字标不可辨。
+App 图标与 [oopz.cn](https://oopz.cn/) 站点 favicon 同款，源文件 `assets/icon-source.png` 为 `https://staticcdn.oopz.cn/images/logo2.png`（108×108）。macOS 托盘图标保持原有 O 环，不随 App 图标更换——小尺寸下字标不可辨；Linux 托盘使用缩小的彩色 App 图标。
 
 替换 `assets/icon-source.png` 后运行：
 
@@ -167,7 +190,10 @@ python3 scripts/gen_icons.py
 - **麦克风 / 共享反复弹窗**：TCC 按 cdhash 记录，重新构建会换 cdhash；在系统设置里删除旧授权后重新允许。
 - **断网页面循环跳转**：不要给 `offline.html` 加 `window.online` 自动重连；`navigator.onLine` 是弱指示，会误触发并和 `did-fail-load` 形成死循环。
 - **本地 `npm run build` 启动日志出现 `app-update.yml` ENOENT**：`--mac dir` 不生成更新元数据，不影响启动；只有 release 流水线产出 `latest-mac.yml`。
-- **窗口跑出屏幕**：删除 `~/Library/Application Support/Oopz/window-state.json`，下次启动会重置到默认位置。
+- **窗口跑出屏幕**：删除 `app.getPath('userData')/window-state.json`（macOS `~/Library/Application Support/Oopz/`，Linux 通常 `~/.config/Oopz/`），下次启动会重置到默认位置。
+- **Linux AppImage 提示 FUSE 错误**：Ubuntu 24.04 安装 `libfuse2t64`，或加 `--appimage-extract-and-run` 直接解包运行。
+- **Linux 托盘图标不显示**：GNOME 需安装 AppIndicator 扩展；再次启动 Oopz 会通过单实例锁唤起已有窗口。Linux 首版请到 Releases 手动下载新版。
+- **Linux 屏幕共享**：当前回退为共享 `desktopCapturer` 返回的第一块屏幕（`useSystemPicker` 目前仅支持 macOS 15+）；Wayland 需要系统的 `xdg-desktop-portal` 与 PipeWire 才能捕获。
 
 ## 参与贡献
 

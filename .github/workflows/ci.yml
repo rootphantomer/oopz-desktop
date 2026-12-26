@@ -58,3 +58,58 @@ jobs:
 
       - name: Verify app boots
         run: npm run test:boot
+
+  # Linux 产物验证（ubuntu-24.04）：构建 AppImage + deb（x64/arm64）并校验。
+  # smoke / boot 用 Xvfb + --no-sandbox：CI runner 的 chrome-sandbox 没 root setuid。
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: verify
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Linux runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgtk-3-0t64 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0t64 libuuid1 libsecret-1-0 libgbm1 libasound2t64
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmmirror.com
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+
+      - name: Ensure Electron binary
+        run: node node_modules/electron/install.js
+        env:
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+
+      - name: Syntax check
+        run: npm run check
+
+      - name: Offline page smoke test (Xvfb)
+        run: xvfb-run -a npx electron --no-sandbox scripts/smoke-offline.js
+
+      - name: Package Linux (AppImage + deb, x64 + arm64)
+        run: npm run build:linux
+        env:
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+
+      - name: Verify Electron fuses (x64 + arm64)
+        run: |
+          npm run test:fuses
+          OOPZ_ARCH=arm64 npm run test:fuses
+
+      - name: Verify app boots (Linux, Xvfb)
+        run: xvfb-run -a npm run test:boot
+        env:
+          OOPZ_BOOT_ARGS: --no-sandbox --disable-gpu

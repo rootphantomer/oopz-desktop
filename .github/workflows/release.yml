@@ -146,6 +146,10 @@ jobs:
             echo "| \`${{ steps.artifacts.outputs.x64_name }}\` | Intel (x64) | macOS 13 | Intel 芯片 Mac |"
             echo "| \`${{ steps.legacy_artifacts.outputs.arm64_name }}\` | Apple Silicon (arm64) | macOS 11 | M1 / M2 / M3 / M4 系列 Mac |"
             echo "| \`${{ steps.legacy_artifacts.outputs.x64_name }}\` | Intel (x64) | macOS 11 | Intel 芯片 Mac |"
+            echo "| \`Oopz-*-linux-x86_64.AppImage\` | x64 (x86_64) | Ubuntu 24.04+ | AppImage（免安装） |"
+            echo "| \`Oopz-*-linux-arm64.AppImage\` | arm64 | Ubuntu 24.04+ | AppImage（免安装） |"
+            echo "| \`Oopz-*-linux-amd64.deb\` | x64 (amd64) | Ubuntu/Debian | .deb（apt 安装） |"
+            echo "| \`Oopz-*-linux-arm64.deb\` | arm64 | Ubuntu/Debian | .deb（apt 安装） |"
             echo ""
             if [ -n "$PREV_TAG" ]; then
               echo "### 更新日志"
@@ -162,7 +166,8 @@ jobs:
             echo ""
             echo "**现版要求 macOS 13 (Ventura) 或更高版本；macOS 11 / 12 请下载文件名带 \`-macos11\` 的 legacy 包。**"
             echo "现版内核为 Electron 45（\`LSMinimumSystemVersion = 13.0\`）；legacy 包使用 Electron 37.10.3（\`LSMinimumSystemVersion = 11.0\`）。"
-            echo "legacy 包刻意关闭自动更新，后续升级请到 Releases 手动下载；macOS 10.15 及更早系统请继续使用 v1.2.2：https://github.com/rootphantomer/Oopz_dmg/releases/tag/v1.2.2"
+            echo "legacy 包刻意关闭自动更新，后续升级请到 Releases 手动下载；macOS 10.15 及更早系统请继续使用 v1.2.2：https://github.com/rootphantomer/oopz-desktop/releases/tag/v1.2.2"
+            echo "Linux 首版不提供自动更新，请到 Releases 手动下载新版覆盖安装。AppImage 下载后赋予执行权限（chmod +x）即可运行；.deb 通过 sudo apt install ./文件名.deb 安装。"
             echo ""
             echo "### 安装说明"
             echo ""
@@ -175,7 +180,7 @@ jobs:
 
           echo "tag=$TAG" >> $GITHUB_OUTPUT
 
-      - name: Create GitHub Release
+      - name: Create GitHub Release (macOS artifacts)
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ steps.notes.outputs.tag }}
@@ -192,3 +197,87 @@ jobs:
             ${{ steps.artifacts.outputs.x64_dmg }}
             ${{ steps.legacy_artifacts.outputs.arm64_dmg }}
             ${{ steps.legacy_artifacts.outputs.x64_dmg }}
+
+  # Linux 产物（AppImage + deb，双架构）在 ubuntu-24.04 上构建。
+  # fpm / AppImage 工具链在 Linux 上比跨平台更可靠。
+  # macOS job 先创建 Release，本 job 用同一 tag 追加上传 Linux 产物。
+  release-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmmirror.com
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+
+      - name: Check syntax
+        run: npm run check
+
+      - name: Build Linux (AppImage + deb, dual arch)
+        run: npx electron-builder --linux appimage deb --x64 --arm64 --publish never
+        env:
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+
+      - name: Verify and collect Linux files
+        id: linux_artifacts
+        run: |
+          echo "=== dist/ Linux contents ==="
+          ls -lh dist/*-linux-* 2>/dev/null || true
+          echo ""
+
+          APP_IMAGE_X64=$(find dist -maxdepth 1 -name '*.AppImage' ! -name '*arm64*' | head -1)
+          APP_IMAGE_ARM64=$(find dist -maxdepth 1 -name '*arm64*.AppImage' | head -1)
+          DEB_X64=$(find dist -maxdepth 1 -name '*.deb' ! -name '*arm64*' | head -1)
+          DEB_ARM64=$(find dist -maxdepth 1 -name '*arm64*.deb' | head -1)
+
+          echo "AppImage x64: $APP_IMAGE_X64"
+          echo "AppImage arm64: $APP_IMAGE_ARM64"
+          echo "deb x64: $DEB_X64"
+          echo "deb arm64: $DEB_ARM64"
+
+          if [ -z "$APP_IMAGE_X64" ] || [ ! -f "$APP_IMAGE_X64" ]; then
+            echo "❌ linux x64 AppImage not found"
+            exit 1
+          fi
+          if [ -z "$APP_IMAGE_ARM64" ] || [ ! -f "$APP_IMAGE_ARM64" ]; then
+            echo "❌ linux arm64 AppImage not found"
+            exit 1
+          fi
+          if [ -z "$DEB_X64" ] || [ ! -f "$DEB_X64" ]; then
+            echo "❌ linux x64 deb not found"
+            exit 1
+          fi
+          if [ -z "$DEB_ARM64" ] || [ ! -f "$DEB_ARM64" ]; then
+            echo "❌ linux arm64 deb not found"
+            exit 1
+          fi
+
+          echo "appimage_x64=$APP_IMAGE_X64" >> $GITHUB_OUTPUT
+          echo "appimage_arm64=$APP_IMAGE_ARM64" >> $GITHUB_OUTPUT
+          echo "deb_x64=$DEB_X64" >> $GITHUB_OUTPUT
+          echo "deb_arm64=$DEB_ARM64" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release (append Linux artifacts)
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            ${{ steps.linux_artifacts.outputs.appimage_x64 }}
+            ${{ steps.linux_artifacts.outputs.appimage_arm64 }}
+            ${{ steps.linux_artifacts.outputs.deb_x64 }}
+            ${{ steps.linux_artifacts.outputs.deb_arm64 }}
