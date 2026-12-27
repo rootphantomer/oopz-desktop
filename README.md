@@ -8,6 +8,7 @@
     <img src="https://img.shields.io/badge/macOS-11%2B%20legacy-orange?style=flat-square" alt="macOS 11+ legacy build" />
     <img src="https://img.shields.io/badge/Linux-x64%20%7C%20arm64-blue?style=flat-square" alt="Linux x64 and arm64" />
     <img src="https://img.shields.io/badge/Electron-45-0a9b8f?style=flat-square" alt="Electron 45" />
+    <img src="https://img.shields.io/badge/MyGo-Go%20rewrite-00ADD8?style=flat-square" alt="MyGo rewrite available" />
     <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT license" />
   </p>
   <p><a href="assets/readme-hero.jpg"><img src="assets/readme-hero.jpg" width="900" alt="Oopz Desktop 显示游戏社区、组队广场与热门推荐" /></a></p>
@@ -15,6 +16,8 @@
 </div>
 
 Oopz Desktop 是一个 Electron 壳，只负责窗口、权限、托盘、更新与文件下载；业务界面全部交给 `web.oopz.cn`。本文件覆盖安装、开发、打包、发布与已知限制。
+
+项目同时提供 `mygo/` 下的 Go 重写版（MyGo），与 Electron 版在同一 Release 中发布，产物前缀为 `oopz-mygo-*`；详见下文「MyGo 版」与 [`mygo/README.md`](mygo/README.md)。
 
 ## 为什么是 Oopz Desktop？
 
@@ -74,6 +77,27 @@ macOS 现版与 legacy 包共用 `cn.oopz.app` 作为 appId，同时安装会互
 >
 > 1. 推荐：右键 `Oopz.app` → 「打开」→ 弹窗中再次「打开」。
 > 2. 或进入「系统设置 → 隐私与安全性」，找到被阻止的 Oopz 提示并点「仍要打开」。
+
+### MyGo 版（Go 重写）
+
+`mygo/` 是用 [MyGo](https://github.com/egoist/mygo) 重写的同一桌面壳，与 Electron 版共用同一套域名 / 权限 / 导航 / 下载 / 离线页规则。它使用独立的 bundle ID `cn.oopz.app.mygo`，可与 Electron 版并存安装；登录态保存在默认 `WKWebsiteDataStore`，macOS 13+ 均跨启动保留。
+
+| 平台 | 包（Release 内 `oopz-mygo-*`） | 说明 |
+| --- | --- | --- |
+| macOS 13+（universal） | `oopz-mygo-*.dmg` | arm64 + x64 通用包，登录态持久化 |
+| Linux x64 / arm64 | `oopz-mygo-*-linux-x86_64.AppImage` / `oopz-mygo-*-linux-arm64.AppImage` | 免安装 AppImage |
+| Linux x64 / arm64（Debian 系） | `oopz-mygo-*_amd64.deb` / `oopz-mygo-*_arm64.deb` | 另有 `.rpm` 与 `.tar.gz` |
+
+Linux 运行需 `libwebkitgtk-6.0-4`、`libgtk-4-1`、`libayatana-appindicator3-1`、`libnotify4`、`libfuse2`。本地构建（Go 1.27+，可从 macOS 交叉编译 Linux）：
+
+```sh
+cd mygo
+go tool mygo build -platform darwin/universal .              # macOS 14+ 打 DMG
+./scripts/build-dmg.sh darwin/universal                      # macOS 13 打 DMG
+go tool mygo build -platform linux/amd64,linux/arm64 .       # Linux deb / rpm / AppImage / tar.gz
+```
+
+差异（权限枚举、下载保存、屏幕共享、自动更新等）与 macOS 13 适配细节见 [`mygo/README.md`](mygo/README.md)。
 
 ### 关于自动更新
 
@@ -142,7 +166,9 @@ git tag v1.x.y
 git push origin v1.x.y
 ```
 
-tag push 触发 `.github/workflows/release.yml`，分为两个 job：`release` 在 `macos-latest` 上先构建现版 Electron 45 双架构 DMG，再临时切到 Electron 37.10.3 构建 macOS 11 legacy 双架构 DMG（产物带 `-macos11` 后缀，自动更新关闭）并创建 Release；`release-linux` 等它完成后，在 `ubuntu-24.04` 上构建 Linux AppImage + deb（x64/arm64）并追加到同一个 Release。`ci.yml` 在任意分支 push / PR 上分别跑 macOS 与 Ubuntu 24.04 的 `check → test:smoke → build → test:fuses → test:boot`，只验证不发版。所有 `actions/*` 都 pin 到 commit SHA，改动时须同步注释。
+tag push 触发 `.github/workflows/release.yml`，分为三个 job：`release` 在 `macos-latest` 上先构建现版 Electron 45 双架构 DMG，再临时切到 Electron 37.10.3 构建 macOS 11 legacy 双架构 DMG（产物带 `-macos11` 后缀，自动更新关闭）并创建 Release；`release-linux` 在 `ubuntu-24.04` 上构建 Electron 版 Linux AppImage + deb（x64/arm64）并追加到同一个 Release；`mygo` 复用 `.github/workflows/mygo-build.yml` 构建 Go 版 macOS DMG 与 Linux 产物（`oopz-mygo-*`）并追加到同一 Release。
+
+`mygo-ci.yml`（push / PR 验证）、`mygo-release.yml`（tag `mygo-v*` 单独发 Go 版）与 `release.yml` 的 `mygo` job 共用 `mygo-build.yml`，避免重复的工具链、依赖与构建步骤。`ci.yml` 在任意分支 push / PR 上分别跑 macOS 与 Ubuntu 24.04 的 `check → test:smoke → build → test:fuses → test:boot`，只验证不发版。所有 `actions/*` 都 pin 到 commit SHA，改动时须同步注释。
 
 ## 安全
 
@@ -163,7 +189,8 @@ tag push 触发 `.github/workflows/release.yml`，分为两个 job：`release` �
 | `package.json` | npm scripts 与 electron-builder 配置 |
 | `build/entitlements.mac.plist` | hardened runtime entitlement；未签名时实际不生效 |
 | `scripts/` | 图标生成、语法 / 权限断言、离线页冒烟、fuses 与启动校验 |
-| `.github/workflows/` | push / PR 验证与 tag 发布 |
+| `mygo/` | MyGo 版主进程源码、资源、配置与构建脚本，详见 `mygo/README.md` |
+| `.github/workflows/` | push / PR 验证与 tag 发布；`mygo-build.yml` 为 Go 版可复用构建流程 |
 | `assets/icon-source.png` | App 图标源文件，取自 oopz.cn 站点 favicon |
 | `assets/icon.png`, `assets/icon.icns`, `assets/icon.iconset/` | 由源文件生成的应用图标（`icon.png` 也用作 Linux 图标和 Linux 托盘图标） |
 | `assets/trayTemplate*.png` | macOS 菜单栏模板图标，保持 O 环 |
