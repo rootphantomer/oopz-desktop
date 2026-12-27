@@ -2,7 +2,7 @@
   "name": "Oopz MyGo",
   "slug": "oopz-mygo",
   "identifier": "cn.oopz.app.mygo",
-  "version": "0.1.0",
+  "version": "1.7.0",
   "copyright": "© 2026 Oopz",
   "out": "build",
   "macos": {
