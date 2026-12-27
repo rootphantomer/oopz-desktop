@@ -13,8 +13,10 @@ go tool mygo vet .      # MyGo 静态检查
 go tool mygo build -platform darwin/universal -skip-dmg .   # 仅构建 .app
 go tool mygo build -platform darwin/universal .             # macOS 14+ 构建 DMG
 ./scripts/build-dmg.sh darwin/universal                     # macOS 13 构建 DMG（等价产物）
-go tool mygo build -platform linux/amd64,linux/arm64 .      # 构建 deb/rpm/AppImage
+go tool mygo build -platform linux/amd64,linux/arm64 .      # 构建 deb/rpm/AppImage/tar.gz（可从 macOS 交叉编译）
 ```
+
+Linux 构建在 `build/linux-amd64/`、`build/linux-arm64/` 各产出可执行文件、`oopz-mygo.desktop`、图标、`install.sh` 以及 `.deb` / `.rpm` / `.AppImage` / `.tar.gz`。Linux 运行需 `libwebkitgtk-6.0-4`、`libgtk-4-1`、`libayatana-appindicator3-1`、`libnotify4`、`libfuse2`（Ubuntu 24.04 CI 已安装）。
 
 macOS 自动更新需要先 `go tool mygo keygen` 生成签名密钥，在 `mygo.json` 配置 `updates.publicKey` 与 `updates.github`，构建时提供 `MYGO_UPDATER_PRIVATE_KEY`；未签名（ad-hoc）构建与 Electron 版一样不能可靠自更新。
 
