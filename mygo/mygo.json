@@ -1,0 +1,21 @@
+{
+  "name": "Oopz MyGo",
+  "slug": "oopz-mygo",
+  "identifier": "cn.oopz.app.mygo",
+  "version": "0.1.0",
+  "copyright": "© 2026 Oopz",
+  "out": "build",
+  "macos": {
+    "minimumSystemVersion": "13.0",
+    "infoPlist": {
+      "NSCameraUsageDescription": "Oopz 需要使用摄像头进行音视频通话。",
+      "NSMicrophoneUsageDescription": "Oopz 需要使用麦克风进行语音通话。",
+      "NSScreenCaptureUsageDescription": "Oopz 需要屏幕录制权限以共享屏幕。"
+    }
+  },
+  "linux": {
+    "comment": "Oopz desktop client built with MyGo",
+    "categories": ["Network", "Communication"],
+    "formats": ["deb", "rpm", "appimage"]
+  }
+}
