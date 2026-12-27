@@ -1,6 +1,6 @@
 name: Release (MyGo)
 
-# 与 Electron 版的 v* tag 分开，避免覆盖同一 GitHub Release。
+# 单独的 Go 版发版 tag（mygo-v*）；Electron 版 v* tag 也会在 release.yml 中产出 Go 版产物。
 on:
   push:
     tags:
@@ -15,47 +15,7 @@ concurrency:
 
 jobs:
   release:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            platform: darwin/universal
-          - os: ubuntu-24.04
-            platform: linux/amd64,linux/arm64
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: mygo
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: mygo/go.mod
-
-      - name: Install Linux webview dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkitgtk-6.0-4 libgtk-4-1 libayatana-appindicator3-1 libnotify4 libfuse2
-
-      - name: Test
-        run: go test ./...
-
-      - name: Build release
-        run: |
-          VERSION="${GITHUB_REF_NAME#mygo-v}"
-          go tool mygo build -platform ${{ matrix.platform }} -version "$VERSION" .
-
-      - name: Upload to GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Oopz MyGo ${TAG#mygo-v}" --generate-notes
-          find build -type f \( -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -print0 |
-            xargs -0 -r gh release upload "$TAG" --clobber
+    uses: ./.github/workflows/mygo-build.yml
+    with:
+      tag: ${{ github.ref_name }}
+      upload: true

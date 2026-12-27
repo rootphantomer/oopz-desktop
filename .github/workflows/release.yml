@@ -168,6 +168,10 @@ jobs:
             echo "legacy 包刻意关闭自动更新，后续升级请到 Releases 手动下载；macOS 10.15 及更早系统请继续使用 v1.2.2：https://github.com/rootphantomer/oopz-desktop/releases/tag/v1.2.2"
             echo "Linux 首版不提供自动更新，请到 Releases 手动下载新版覆盖安装。AppImage 下载后赋予执行权限（chmod +x）即可运行；.deb 通过 sudo apt install ./文件名.deb 安装。"
             echo ""
+            echo "### MyGo 版（Go 重写）"
+            echo ""
+            echo "同一 Release 附带 Go 版产物（\`oopz-mygo-*\`）：macOS 13+ universal DMG，以及 Linux x64/arm64 的 AppImage / deb / rpm / tar.gz，可与 Electron 版并存安装。"
+            echo ""
             echo "### 安装说明"
             echo ""
             echo "由于本应用未签名，macOS 可能会提示「无法验证开发者」。"
@@ -277,3 +281,14 @@ jobs:
             ${{ steps.linux_artifacts.outputs.appimage_arm64 }}
             ${{ steps.linux_artifacts.outputs.deb_x64 }}
             ${{ steps.linux_artifacts.outputs.deb_arm64 }}
+
+  # 同一个 v* Release 同时产出 MyGo 版产物（macOS DMG + Linux deb/rpm/AppImage），
+  # 与 Electron 产物使用 oopz-mygo-* 前缀区分，避免文件名冲突。
+  mygo:
+    needs: [release, release-linux]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/mygo-build.yml
+    with:
+      tag: ${{ github.ref_name }}
+      upload: true

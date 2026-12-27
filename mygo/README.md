@@ -1,6 +1,10 @@
 # Oopz MyGo
 
-MyGo 重写版，与根目录的 Electron 版本并存。Electron 源码和 `.github/workflows/ci.yml`、`release.yml` 均未改动；本目录有独立的 CI/Release 工作流。
+MyGo 重写版，与根目录的 Electron 版本并存。Electron 源码未改动；MyGo 的 CI/发版统一复用 `.github/workflows/mygo-build.yml`：
+
+- `mygo-ci.yml`：push/PR 验证（只构建 `.app`，不打包 DMG）
+- `mygo-release.yml`：tag `mygo-v*` 单独发 Go 版
+- `release.yml`：Electron 版 tag `v*` 发版时追加构建并上传同一 tag 的 Go 版产物（`oopz-mygo-*`）
 
 ## 本地运行
 

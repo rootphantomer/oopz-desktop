@@ -6,10 +6,12 @@ on:
     branches: ['**']
     paths:
       - 'mygo/**'
+      - '.github/workflows/mygo-build.yml'
       - '.github/workflows/mygo-ci.yml'
   pull_request:
     paths:
       - 'mygo/**'
+      - '.github/workflows/mygo-build.yml'
       - '.github/workflows/mygo-ci.yml'
 
 permissions:
@@ -21,42 +23,6 @@ concurrency:
 
 jobs:
   verify:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            platform: darwin/universal
-          - os: ubuntu-24.04
-            platform: linux/amd64,linux/arm64
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: mygo
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: mygo/go.mod
-
-      - name: Install Linux webview dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkitgtk-6.0-4 libgtk-4-1 libayatana-appindicator3-1 libnotify4 libfuse2
-
-      - name: Test
-        run: go test ./...
-
-      - name: Vet
-        run: go vet ./...
-
-      - name: MyGo check
-        run: go tool mygo vet .
-
-      - name: Build
-        run: go tool mygo build -platform ${{ matrix.platform }} -skip-dmg .
+    uses: ./.github/workflows/mygo-build.yml
+    with:
+      skip_dmg: true

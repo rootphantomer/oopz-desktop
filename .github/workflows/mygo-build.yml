@@ -1,0 +1,89 @@
+name: MyGo build
+
+# 供 mygo-ci.yml / mygo-release.yml 与 Electron 版 release.yml 复用，
+# 统一 MyGo 的 Go 工具链、Linux 依赖、测试、构建与产物上传步骤。
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release tag; version derives from it (strips mygo-v / v). Empty uses mygo.json version.'
+        type: string
+        required: false
+        default: ''
+      upload:
+        description: 'Upload built artifacts to the GitHub Release named by tag.'
+        type: boolean
+        required: false
+        default: false
+      skip_dmg:
+        description: 'Skip DMG creation (CI verification builds .app only).'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: darwin/universal
+          - os: ubuntu-24.04
+            platform: linux/amd64,linux/arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: mygo/go.mod
+
+      - name: Install Linux webview dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkitgtk-6.0-4 libgtk-4-1 libayatana-appindicator3-1 libnotify4 libfuse2
+
+      - name: Test
+        working-directory: mygo
+        run: go test ./...
+
+      - name: Vet
+        working-directory: mygo
+        run: go vet ./...
+
+      - name: MyGo check
+        working-directory: mygo
+        run: go tool mygo vet .
+
+      - name: Build
+        working-directory: mygo
+        env:
+          TAG: ${{ inputs.tag }}
+          PLATFORM: ${{ matrix.platform }}
+          SKIP_DMG: ${{ inputs.skip_dmg }}
+        run: |
+          VERSION="${TAG#mygo-v}"
+          VERSION="${VERSION#v}"
+          args=(go tool mygo build -platform "$PLATFORM")
+          [ -n "$VERSION" ] && args+=(-version "$VERSION")
+          [ "$SKIP_DMG" = "true" ] && args+=(-skip-dmg)
+          args+=(.)
+          "${args[@]}"
+
+      - name: Upload to GitHub Release
+        if: inputs.upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Oopz MyGo ${TAG#mygo-v}" --generate-notes
+          find mygo/build -type f \( -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -print0 |
+            xargs -0 -r gh release upload "$TAG" --clobber
